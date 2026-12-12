@@ -1,0 +1,19 @@
+# Netlify hosts the static site: the landing page, the bundled demos and the builder's interface.
+# The builder's agents need the Python backend, which Netlify cannot run. ./share.sh tunnels a local backend
+# and deploys matching proxy rules; for a permanent backend, uncomment the two proxies below with its address.
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# [[redirects]]
+#   from = "/api/*"
+#   to = "https://YOUR-BACKEND/api/:splat"
+#   status = 200
+# [[redirects]]
+#   from = "/files/*"
+#   to = "https://YOUR-BACKEND/files/:splat"
+#   status = 200

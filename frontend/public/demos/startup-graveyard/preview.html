@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>Startup Graveyard</title>
+<link rel="stylesheet" href="game.css">
+<style>
+  html, body { width: 390px; height: 520px; overflow: hidden; touch-action: pan-y; }
+  .scene { background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--bg) 30%, transparent) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 45%, var(--bg) 96%),
+    url("assets/poster.jpg") center top / cover no-repeat, var(--bg); }
+  .card { position: absolute; inset: 0; width: 390px; height: 520px; padding: 18px 16px 16px; display: flex; flex-direction: column; }
+  .card .kicker { padding-right: 52px; line-height: 1.5; }
+  .card .question { font-size: 44px; margin: 10px 0 12px; padding-right: 40px; }
+  .card .plot { flex: 1; max-height: none; }
+  .card .stone { min-height: 0; animation: none; }
+  .card .stone .name { font-size: 30px; }
+  .card .stone .epitaph { display: block; }
+  .card .tap { margin-top: 12px; font: 11px/1 var(--mono); letter-spacing: .26em; text-transform: uppercase; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"></div>
+<div class="card">
+  <p class="kicker" id="kicker"></p>
+  <h1 class="question" id="question"></h1>
+  <div class="plot">
+    <button class="stone" id="stoneA" type="button"></button>
+    <button class="stone" id="stoneB" type="button"></button>
+  </div>
+  <p class="tap" id="tap"></p>
+</div>
+<script src="spec.js"></script>
+<script>
+(() => {
+  const SPEC = window.VYBE_SPEC, L = SPEC.labels;
+  for (const [k, v] of Object.entries(SPEC.palette)) document.documentElement.style.setProperty('--' + k, v);
+  document.title = SPEC.title;
+  const pair = SPEC.preview_pair.map((id) => SPEC.items.find((i) => i.id === id));
+  document.getElementById('kicker').textContent = SPEC.title;
+  document.getElementById('question').textContent = SPEC.question;
+  document.getElementById('tap').textContent = L.tap;
+  ['stoneA', 'stoneB'].forEach((id, n) => {
+    const el = document.getElementById(id), item = pair[n];
+    for (const [cls, text] of [['lies', L.lies], ['name', item.name], ['years', item.years], ['epitaph', item.epitaph]]) {
+      const s = document.createElement('span'); s.className = cls; s.textContent = text; el.appendChild(s);
+    }
+    const sum = document.createElement('span'); sum.className = 'sum';
+    const small = document.createElement('small'); small.textContent = L.sum;
+    const amount = document.createElement('span'); amount.textContent = '?';
+    sum.append(small, amount); el.appendChild(sum);
+    el.setAttribute('aria-label', item.name);
+    el.addEventListener('pointerup', () => {
+      const state = { pair: SPEC.preview_pair, pick: item.id };
+      el.classList.add('picked');
+      if (window.differ && window.differ.inFeed) window.differ.open(state);
+      else location.href = 'index.html#' + encodeURIComponent(JSON.stringify(state));
+    });
+  });
+})();
+</script>
+</body>
+</html>

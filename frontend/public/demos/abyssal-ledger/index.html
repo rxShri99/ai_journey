@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060814">
+<title>ABYSSAL LEDGER</title>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<div class="scene" aria-hidden="true"></div>
+<main class="stage" id="stage">
+
+  <section class="screen intro" id="intro">
+    <p class="kicker" id="kicker">An interactive documentary</p>
+    <h1 class="title" id="title"></h1>
+    <p class="hook" id="hook"></p>
+    <button class="slab" id="begin" type="button">Enter</button>
+    <p class="fine" id="fine"></p>
+  </section>
+
+  <section class="screen play" id="play" hidden>
+    <header class="bar">
+      <span class="count" id="count" aria-label="Progress"></span>
+      <span class="streak" id="streak" aria-live="polite"></span>
+      <span class="score" id="score" aria-label="Score">0</span>
+    </header>
+    <h2 class="question" id="question"></h2>
+    <div class="plot" id="plot"></div>
+    <div class="verdict" id="verdict" aria-live="polite" hidden>
+      <p class="call" id="call"></p>
+      <p class="why" id="why"></p>
+      <p class="src" id="src"></p>
+      <button class="next" id="next" type="button"><span id="nextLabel">Next</span><i class="fuse" id="fuse"></i></button>
+    </div>
+  </section>
+
+  <section class="screen result" id="result" hidden>
+    <p class="kicker">Your epitaph</p>
+    <h2 class="rank" id="rank"></h2>
+    <p class="rankline" id="rankline"></p>
+    <div class="marks" id="marks" aria-hidden="true"></div>
+    <dl class="tally">
+      <div><dt>Correct</dt><dd id="tCorrect"></dd></div>
+      <div><dt>Best streak</dt><dd id="tStreak"></dd></div>
+      <div><dt>Score</dt><dd id="tScore"></dd></div>
+    </dl>
+    <div class="actions">
+      <button class="slab" id="share" type="button">Send this to a founder</button>
+      <button class="slab ghost" id="again" type="button">Walk it again</button>
+    </div>
+    <details class="sources">
+      <summary>Sources for every headstone you saw</summary>
+      <ul id="sourceList"></ul>
+    </details>
+  </section>
+
+</main>
+<script src="spec.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+@font-face { font-family: "Bebas Neue"; src: url("fonts/BebasNeue-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "Space Grotesk"; font-weight: 300 700; src: url("fonts/SpaceGrotesk.ttf"); font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Regular.ttf"); font-display: swap; }
+:root {
+  --bg: #0b0a09;
+  --surface: #1a1a1a;
+  --stone: #212121;
+  --ink: #f4f1ec;
+  --muted: #797979;
+  --accent: #fe1802;
+  --accent2: #d8cfc6;
+  --good: #ffffff;
+  --bad: #888888;
+  --display: "Bebas Neue", Georgia, serif;
+  --display-weight: 400;
+  --body: "Space Grotesk", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { background: var(--bg); color: var(--ink); font-family: var(--body); }

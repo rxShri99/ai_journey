@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hydra Lullaby</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  html, body {
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--bg);
+  }
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+  }
+  #stage {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  #bgphoto {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center bottom;
+    filter: saturate(1.03) brightness(1.02);
+  }
+  #wash {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(244,241,244,0.55) 0%, rgba(244,241,244,0.15) 30%, rgba(244,241,244,0.5) 78%, rgba(244,241,244,0.86) 100%);
+    pointer-events: none;
+  }
+
+  header {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    padding: 20px 22px 0 22px;
+    text-align: center;
+    z-index: 5;
+    pointer-events: none;
+  }
+  h1 {
+    font-family: var(--display);
+    font-weight: var(--display-weight);
+    font-size: 30px;
+    color: var(--ink);
+    letter-spacing: 0.3px;
+  }
+  #line {
+    margin-top: 6px;
+    font-family: var(--body);
+    font-size: 13.5px;
+    color: var(--muted);
+    min-height: 18px;
+    transition: opacity 0.6s ease;
+  }
+
+  svg#heads {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+    touch-action: none;
+  }
+
+  .head-shadow {
+    fill: rgba(40,35,30,0.16);
+  }
+
+  .lid {
+    transition: transform 0.9s cubic-bezier(.4,0,.2,1);
+    transform-origin: center;
+  }
+
+  .sparkle {
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  footer {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    padding: 14px 20px calc(16px + env(safe-area-inset-bottom, 0px)) 20px;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #progress {
+    display: flex;
+    gap: 7px;
+  }
+  .dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: rgba(48,45,51,0.18);
+    transition: background 0.5s ease, transform 0.5s ease;
+  }
+  .dot.on {
+    background: var(--accent);
+    transform: scale(1.15);
+  }
+
+  #shareBtn {
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: var(--bg);
+    background: var(--accent2);
+    border: none;
+    border-radius: 999px;
+    padding: 13px 26px;
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 0.6s ease, transform 0.6s ease;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+  }
+  #shareBtn.show {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  #shareBtn:active { transform: scale(0.96); }
+
+  #toast {
+    position: absolute;
+    left: 50%;
+    bottom: 96px;
+    transform: translateX(-50%) translateY(6px);
+    background: var(--ink);
+    color: var(--bg);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    z-index: 10;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  #soundToggle {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: none;
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #soundToggle svg { width: 18px; height: 18px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lid, .dot, #shareBtn, #toast, #line { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="bgphoto" src="assets/bg.jpg" alt="">
+  <div id="wash"></div>
+
+  <header>
+    <h1>Hydra Lullaby</h1>
+    <div id="line">Tuck the many-headed Hydra into a deep, Aegean sleep.</div>
+  </header>
+
+  <svg id="heads" viewBox="0 0 390 693" preserveAspectRatio="xMidYMid slice" aria-label="A hydra resting on the shore, swipe across each head to close its eyes">
+  </svg>
+
+  <button id="soundToggle" aria-label="Toggle sound">
+    <svg id="soundIcon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+  </button>
+
+  <div id="toast"></div>
+
+  <footer>
+    <div id="progress"></div>
+    <button id="shareBtn">share this hush</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- head geometry ----------
+  var W = 390, H = 693;
+  var heads = [
+    { cx: 90,  cy: 300, r: 46, hue: '#e8ead5', tilt: -8  },
+    { cx: 195, cy: 230, r: 56, hue: '#f4e244', tilt: 0   },
+    { cx: 300, cy: 300, r: 46, hue: '#e8ead5', tilt: 8   },
+    { cx: 140, cy: 400, r: 40, hue: '#bb5847', tilt: -5  },
+    { cx: 250, cy: 400, r: 40, hue: '#2577be', tilt: 5   }
+  ];
+  var notesScale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33]; // C major pent-ish
+
+  var svg = document.getElementById('heads');
+  var lineEl = document.getElementById('line');
+  var dotsWrap = document.getElementById('progress');
+  var shareBtn = document.getElementById('shareBtn');
+  var toastEl = document.getElementById('toast');
+  var soundToggle = document.getElementById('soundToggle');
+  var soundIcon = document.getElementById('soundIcon');
+
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs){
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  var sleeping = new Array(heads.length).fill(false);
+  var dots = [];
+
+  // build dots
+  heads.forEach(function(){
+    var d = document.createElement('div');
+    d.className = 'dot';
+    dotsWrap.appendChild(d);
+    dots.push(d);
+  });
+
+  // ---------- build each head as felt-cutout shapes ----------
+  var headGroups = [];
+
+  heads.forEach(function(h, i){
+    var g = el('g', { 'data-idx': i, style: 'cursor:pointer' });
+    g.setAttribute('transform', 'translate('+h.cx+','+h.cy+') rotate('+h.tilt+')');
+
+    // neck stub
+    var neck = el('rect', { x: -14, y: h.r*0.6, width: 28, height: 60, rx: 14, fill: h.hue, opacity: 0.9 });
+    g.appendChild(neck);
+
+    // shadow
+    var shadow = el('ellipse', { cx: 4, cy: 6, rx: h.r*1.02, ry: h.r*0.92, class: 'head-shadow' });
+    g.appendChild(shadow);
+
+    // head base (felt circle)
+    var base = el('circle', { cx: 0, cy: 0, r: h.r, fill: h.hue, stroke: 'var(--ink)', 'stroke-width': 2, 'stroke-opacity': 0.12 });
+    g.appendChild(base);
+
+    // simple felt ear/horn shapes for character
+    var hornL = el('path', { d: 'M '+(-h.r*0.55)+' '+(-h.r*0.75)+' q -14 -26 2 -40 q 10 18 10 38 z', fill: h.hue, opacity: 0.95 });
+    var hornR = el('path', { d: 'M '+(h.r*0.55)+' '+(-h.r*0.75)+' q 14 -26 -2 -40 q -10 18 -10 38 z', fill: h.hue, opacity: 0.95 });
+    g.appendChild(hornL);
+    g.appendChild(hornR);
+
+    // eyes group - open state: wide ovals with pupil. closed state: curved lash lines
+    var eyeY = -h.r*0.12;
+    var eyeDX = h.r*0.38;
+    var eyeRX = h.r*0.22;
+    var eyeRY = h.r*0.26;
+
+    [-1, 1].forEach(function(side){
+      var ex = side * eyeDX;
+      var eyeWrap = el('g', { class: 'lid' });
+      var white = el('ellipse', { cx: ex, cy: eyeY, rx: eyeRX, ry: eyeRY, fill: '#f4f1f4' });
+      var pupil = el('circle', { cx: ex, cy: eyeY, r: eyeRY*0.42, fill: 'var(--ink)' });
+      var lidTop = el('path', {
+        d: 'M '+(ex-eyeRX*1.15)+' '+eyeY+' Q '+ex+' '+(eyeY - eyeRY*1.5)+' '+(ex+eyeRX*1.15)+' '+eyeY+' L '+(ex+eyeRX*1.15)+' '+(eyeY-eyeRY*2)+' L '+(ex-eyeRX*1.15)+' '+(eyeY-eyeRY*2)+' Z',
+        fill: h.hue
+      });
+      eyeWrap.appendChild(white);
+      eyeWrap.appendChild(pupil);
+      eyeWrap.appendChild(lidTop);
+      eyeWrap.setAttribute('data-eye', side);
+      g.appendChild(eyeWrap);
+    });
+
+    // closed lash (hidden until sleeping)
+    [-1, 1].forEach(function(side){
+      var ex = side * eyeDX;
+      var lash = el('path', {
+        d: 'M '+(ex-eyeRX*0.9)+' '+eyeY+' Q '+ex+' '+(eyeY+eyeRY*0.5)+' '+(ex+eyeRX*0.9)+' '+eyeY,
+        fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2.4, 'stroke-linecap': 'round',
+        opacity: 0, class: 'closed-lash'
+      });
+      g.appendChild(lash);
+    });
+
+    // little smile, appears on sleep
+    var smile = el('path', {
+      d: 'M '+(-h.r*0.22)+' '+(h.r*0.32)+' Q 0 '+(h.r*0.46)+' '+(h.r*0.22)+' '+(h.r*0.32),
+      fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2, 'stroke-linecap': 'round',
+      opacity: 0, class: 'smile'
+    });
+    g.appendChild(smile);
+
+    // sparkle (z's) for sleep moment
+    var zzz = el('text', {
+      x: h.r*0.6, y: -h.r*0.9, class: 'sparkle',
+      'font-family': 'var(--display)', 'font-size': 18, fill: 'var(--accent)'
+    });
+    zzz.textContent = 'z';
+    g.appendChild(zzz);
+
+    svg.appendChild(g);
+    headGroups.push(g);
+  });
+
+  // ---------- audio ----------
+  var audioCtx = null;
+  var masterGain = null;
+  var soundOn = true;
+  var droneNodes = [];
+
+  function iconMuted(){
+    soundIcon.innerHTML = '<path d="M3 9v6h4l5 5V4L7 9H3z" fill="var(--ink)" stroke="none"/><line x1="16" y1="9" x2="22" y2="15" stroke="var(--ink)"/><line x1="22" y1="9" x2="16" y2="15" stroke="var(--ink)"/>';
+  }
+  function iconOn(){
+    soundIcon.innerHTML = '<path d="M3 9v6h4l5 5V4L7 9H3z" fill="var(--ink)" stroke="none"/><path d="M16 8a6 6 0 0 1 0 8" stroke="var(--ink)"/><path d="M18.5 5.5a10 10 0 0 1 0 13" stroke="var(--ink)"/>';
+  }
+  iconOn();
+
+  function ensureAudio(){
+    if (audioCtx) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.85;
+      masterGain.connect(audioCtx.destination);
+      startDrone();
+    } catch(e){ audioCtx = null; }
+  }
+
+  function startDrone(){
+    if (!audioCtx) return;
+    var freqs = [130.81, 196.00]; // low C, G
+    freqs.forEach(function(f, i){
+      var osc = audioCtx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      var g = audioCtx.createGain();
+      g.gain.value = 0;
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start();
+      // slow fade in
+      g.gain.linearRampToValueAtTime(0.035 - i*0.012, audioCtx.currentTime + 4);
+      droneNodes.push({osc: osc, gain: g});
+    });
+  }
+
+  function chime(freq){
+    if (!audioCtx || !soundOn) return;
+    var t0 = audioCtx.currentTime;
+    var osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    var osc2 = audioCtx.createOscillator();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq*2.01, t0);
+
+    var g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(0.22, t0 + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 2.6);
+
+    var g2 = audioCtx.createGain();
+    g2.gain.setValueAtTime(0, t0);
+    g2.gain.linearRampToValueAtTime(0.06, t0 + 0.04);
+    g2.gain.exponentialRampToValueAtTime(0.0008, t0 + 1.8);
+
+    osc.connect(g);
+    osc2.connect(g2);
+    g.connect(masterGain);
+    g2.connect(masterGain);
+
+    osc.start(t0);
+    osc2.start(t0);
+    osc.stop(t0 + 2.8);
+    osc2.stop(t0 + 1.9);
+  }
+
+  function stopAllAudio(){
+    droneNodes.forEach(function(n){
+      try { n.gain.gain.cancelScheduledValues(audioCtx.currentTime); n.gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime+0.3); n.osc.stop(audioCtx.currentTime+0.35); } catch(e){}
+    });
+    droneNodes = [];
+  }
+
+  soundToggle.addEventListener('pointerdown', function(e){
+    e.stopPropagation();
+    soundOn = !soundOn;
+    if (soundOn) { iconOn(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); }
+    else { iconMuted(); }
+  });
+
+  // ---------- narrator lines ----------
+  var openingLine = "Tuck the many-headed Hydra into a deep, Aegean sleep.";
+  var swipeLines = [
+    "There now. One head rests.",
+    "Shh... another drifts off.",
+    "Gentle. The sea breathes slow.",
+    "Almost there, little ones.",
+    "Just one more, and all is still."
+  ];
+  var doneLine = "All heads are sleeping. The shore is quiet now.";
+
+  function setLine(text){
+    lineEl.style.opacity = 0;
+    setTimeout(function(){
+      lineEl.textContent = text;
+      lineEl.style.opacity = 1;
+    }, 280);
+  }
+
+  // ---------- swipe detection per head ----------
+  var activePointer = null;
+  var trailPoints = {};
+
+  function localPoint(e){
+    var rect = svg.getBoundingClientRect();
+    var scaleX = W / rect.width;
+    var scaleY = H / rect.height;
+    return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
+  }
+
+  function dist(a,b){ var dx=a.x-b.x, dy=a.y-b.y; return Math.sqrt(dx*dx+dy*dy); }
+
+  function putToSleep(i){
+    if (sleeping[i]) return;
+    sleeping[i] = true;
+    var g = headGroups[i];
+    var lids = g.querySelectorAll('.lid');
+    lids.forEach(function(l){ l.style.transform = 'scaleY(1.9) translateY(2px)'; });
+    var lashes = g.querySelectorAll('.closed-lash');
+    lashes.forEach(function(l){ l.style.transition = 'opacity 0.6s ease'; l.style.opacity = 1; });
+    var smile = g.querySelector('.smile');
+    smile.style.transition = 'opacity 0.8s ease';
+    smile.style.opacity = 0.75;
+
+    var zzz = g.querySelector('.sparkle');
+    zzz.style.transition = 'opacity 1.4s ease, transform 1.4s ease';
+    zzz.style.opacity = 0.9;
+    zzz.setAttribute('transform', 'translate(0,-6)');
+    setTimeout(function(){
+      zzz.style.opacity = 0;
+    }, 1300);
+
+    // gentle nod animation on whole group
+    g.style.transition = 'transform 1.1s cubic-bezier(.4,0,.2,1)';
+    var h = heads[i];
+    g.setAttribute('transform', 'translate('+h.cx+','+(h.cy+6)+') rotate('+(h.tilt*1.4)+')');
+
+    dots[i].classList.add('on');
+
+    ensureAudio();
+    var note = notesScale[i % notesScale.length];
+    chime(note);
+
+    var sleptCount = sleeping.filter(Boolean).length;
+    if (sleptCount < heads.length) {
+      setLine(swipeLines[Math.min(sleptCount-1, swipeLines.length-1)]);
+    } else {
+      setTimeout(function(){
+        setLine(doneLine);
+        revealShare();
+      }, 700);
+    }
+  }
+
+  function revealShare(){
+    shareBtn.classList.add('show');
+  }
+
+  svg.addEventListener('pointerdown', function(e){
+    ensureAudio();
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    activePointer = e.pointerId;
+    trailPoints[e.pointerId] = [localPoint(e)];
+    try { svg.setPointerCapture(e.pointerId); } catch(err){}
+  });
+
+  svg.addEventListener('pointermove', function(e){
+    if (!trailPoints[e.pointerId]) return;
+    var pt = localPoint(e);
+    var pts = trailPoints[e.pointerId];
+    pts.push(pt);
+    if (pts.length > 40) pts.shift();
+
+    // check swipe distance across last few points
+    if (pts.length >= 2) {
+      var start = pts[0];
+      var totalDist = dist(start, pt);
+      if (totalDist > 18) {
+        // which head does this path cross?
+        heads.forEach(function(h, i){
+          if (sleeping[i]) return;
+          var d = dist({x:h.cx, y:h.cy}, pt);
+          if (d < h.r * 1.05) {
+            putToSleep(i);
+          }
+        });
+      }
+    }
+  });
+
+  function endPointer(e){
+    delete trailPoints[e.pointerId];
+    if (activePointer === e.pointerId) activePointer = null;
+  }
+  svg.addEventListener('pointerup', endPointer);
+  svg.addEventListener('pointercancel', endPointer);
+
+  // Also allow a plain tap-drag directly starting on a head group
+  headGroups.forEach(function(g, i){
+    g.addEventListener('pointerdown', function(e){
+      e.stopPropagation();
+      ensureAudio();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      trailPoints[e.pointerId] = [localPoint(e)];
+    });
+  });
+
+  // ---------- share ----------
+  function buildResultText(){
+    var count = sleeping.filter(Boolean).length;
+    return "I tucked all " + heads.length + " of the Hydra's heads to sleep on a quiet Aegean shore. \u2014 Hydra Lullaby";
+  }
+
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(function(){ toastEl.classList.remove('show'); }, 2200);
+  }
+
+  shareBtn.addEventListener('click', function(){
+    var text = buildResultText();
+    var url = location.href.split('#')[0];
+    if (navigator.share) {
+      navigator.share({ title: 'Hydra Lullaby', text: text, url: url }).catch(function(){});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text + ' ' + url).then(function(){
+        showToast('Copied to clipboard');
+      }).catch(function(){
+        showToast('Could not copy');
+      });
+    } else {
+      showToast('Copied to clipboard');
+    }
+  });
+
+  // ---------- restore state from hash if present (for differ/open) ----------
+  try {
+    if (location.hash) {
+      var decoded = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+      // no meaningful state to restore for a fresh lull, ignore gracefully
+      void decoded;
+    }
+  } catch(e){}
+
+  // ---------- differ hooks ----------
+  function pauseAll(){
+    if (audioCtx && audioCtx.state === 'running') {
+      try { audioCtx.suspend(); } catch(e){}
+    }
+  }
+  function resumeAll(){
+    if (audioCtx && audioCtx.state === 'suspended' && soundOn) {
+      try { audioCtx.resume(); } catch(e){}
+    }
+  }
+  if (window.differ && typeof window.differ.on === 'function') {
+    window.differ.on('hide', pauseAll);
+    window.differ.on('show', resumeAll);
+  }
+
+  // initial line already set in markup; keep opacity visible
+  lineEl.style.opacity = 1;
+
+})();
+</script>
+</body>
+</html>

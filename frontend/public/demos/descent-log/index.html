@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DESCENT LOG 11</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  html,body{height:100%;}
+  body{
+    margin:0; height:100dvh; overflow:hidden; background:var(--bg);
+    display:flex; justify-content:center; align-items:stretch;
+  }
+  #app{
+    position:relative; width:100%; max-width:520px; height:100dvh;
+    background:var(--bg); overflow:hidden; display:flex; flex-direction:column;
+    border-left:1px solid #000; border-right:1px solid #000;
+  }
+  /* backdrop */
+  #bgwrap{
+    position:absolute; inset:0; z-index:0;
+  }
+  #bgwrap img{
+    width:100%; height:100%; object-fit:cover; object-position:center top;
+    filter:brightness(0.38) contrast(1.15) saturate(0.9);
+  }
+  #bgwrap::after{
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(180deg, rgba(11,10,9,0.55) 0%, rgba(11,10,9,0.25) 35%, rgba(11,10,9,0.85) 78%, var(--bg) 100%);
+  }
+
+  header{
+    position:relative; z-index:2; padding:10px 14px 6px;
+    display:flex; align-items:center; justify-content:space-between;
+    font-family:var(--mono); font-size:11px; letter-spacing:0.08em; color:var(--muted);
+  }
+  header .title{
+    font-family:var(--display); font-weight:var(--display-weight);
+    font-size:22px; color:var(--ink); letter-spacing:0.04em;
+  }
+  #mute{
+    width:36px;height:36px;border-radius:50%;
+    background:var(--surface); border:1px solid #333;
+    color:var(--accent2); font-family:var(--mono); font-size:13px;
+    display:flex;align-items:center;justify-content:center; cursor:pointer;
+  }
+  #mute[aria-pressed="true"]{ color:var(--muted); }
+
+  /* timeline thread */
+  #thread{
+    position:relative; z-index:2; display:flex; gap:6px; padding:4px 14px 10px;
+    overflow-x:auto; scrollbar-width:none;
+  }
+  #thread::-webkit-scrollbar{display:none;}
+  .node{
+    flex:0 0 auto; display:flex; flex-direction:column; align-items:center; gap:4px;
+    font-family:var(--mono); font-size:9px; color:var(--muted); cursor:pointer;
+    padding:2px 4px; min-width:44px;
+  }
+  .node .dot{
+    width:10px;height:10px;border-radius:50%; background:#3a3a3a; border:1px solid #555;
+    transition:background .3s, box-shadow .3s, border-color .3s;
+  }
+  .node.done .dot{ background:var(--accent2); border-color:var(--accent2); }
+  .node.current .dot{ background:var(--accent); border-color:var(--accent); box-shadow:0 0 8px var(--accent); }
+  .node .lbl{ white-space:nowrap; max-width:60px; overflow:hidden; text-overflow:ellipsis; }
+  .node.done .lbl, .node.current .lbl{ color:var(--accent2); }
+
+  /* portrait */
+  #stage{
+    position:relative; z-index:2; flex:1; display:flex; flex-direction:column;
+    align-items:center; justify-content:flex-start; padding:4px 16px 0; min-height:0;
+  }
+  #portraitFrame{
+    position:relative; width:180px; height:230px; margin-top:4px;
+    clip-path: polygon(14% 0%, 86% 0%, 100% 12%, 100% 88%, 86% 100%, 14% 100%, 0% 88%, 0% 12%);
+    background:var(--surface);
+    box-shadow: 0 0 0 2px #050505, 0 0 0 3px #3a3a3a, 0 14px 30px rgba(0,0,0,0.6);
+  }
+  #portraitFrame::before{
+    content:""; position:absolute; inset:0; z-index:3; pointer-events:none;
+    background:linear-gradient(120deg, rgba(254,24,2,0.08), transparent 40%, transparent 60%, rgba(216,207,198,0.08));
+    mix-blend-mode:screen;
+  }
+  #portraitFrame img{
+    width:100%; height:100%; object-fit:cover; object-position:center 15%;
+    filter:contrast(1.1) saturate(0.85) brightness(0.95);
+    transform-origin:center;
+    animation:idle 6s ease-in-out infinite;
+  }
+  @keyframes idle{
+    0%,100%{ transform:scale(1.0) translateY(0px); }
+    50%{ transform:scale(1.015) translateY(-2px); }
+  }
+  #portraitFrame.react img{ animation:none; transform:scale(1.03) translateY(-3px); transition:transform .25s ease-out; }
+  #portraitFrame .scan{
+    position:absolute; inset:0; z-index:2; pointer-events:none;
+    background:repeating-linear-gradient(180deg, rgba(0,0,0,0.12) 0px, rgba(0,0,0,0.12) 1px, transparent 2px, transparent 3px);
+    opacity:0.35;
+  }
+
+  /* speech bubble */
+  #bubbleWrap{
+    position:relative; z-index:2; width:100%; max-width:420px; margin:10px auto 0;
+    padding:0 2px;
+  }
+  #bubble{
+    position:relative; background:rgba(26,26,26,0.92); border:1px solid #3a3a3a;
+    border-radius:4px; padding:12px 14px 10px; min-height:64px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.5);
+  }
+  #bubble::before{
+    content:""; position:absolute; left:26px; top:-8px; width:14px; height:14px;
+    background:rgba(26,26,26,0.92); border-left:1px solid #3a3a3a; border-top:1px solid #3a3a3a;
+    transform:rotate(45deg);
+  }
+  #date{
+    font-family:var(--mono); font-size:10px; letter-spacing:0.08em; color:var(--accent);
+    margin-bottom:5px; display:flex; justify-content:space-between; align-items:center;
+  }
+  #date a{ color:var(--muted); text-decoration:none; font-size:9px; border-bottom:1px dotted var(--muted); }
+  #line{
+    font-family:var(--body); font-size:15.5px; line-height:1.38; color:var(--ink);
+    font-weight:500;
+  }
+
+  /* interaction zone */
+  #interact{
+    position:relative; z-index:2; padding:10px 18px 14px; min-height:120px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:8px;
+  }
+  #prompt{
+    font-family:var(--mono); font-size:11px; letter-spacing:0.05em; color:var(--muted);
+    text-align:center; min-height:14px;
+  }
+
+  /* throttle gesture */
+  .throttle-rail{
+    position:relative; width:64px; height:150px; background:linear-gradient(180deg,#0e0e0e,#1c1c1c);
+    border-radius:10px; border:1px solid #3a3a3a; box-shadow:inset 0 0 14px rgba(0,0,0,0.8);
+    touch-action:none;
+  }
+  .throttle-track{
+    position:absolute; left:50%; top:10px; bottom:10px; width:4px; background:#000;
+    transform:translateX(-50%); border-radius:2px;
+  }
+  .throttle-knob{
+    position:absolute; left:50%; width:48px; height:26px; top:0;
+    transform:translate(-50%, 0);
+    background:linear-gradient(180deg,#d8cfc6,#9c9488);
+    border-radius:5px; border:1px solid #555; cursor:grab;
+    box-shadow:0 3px 6px rgba(0,0,0,0.6);
+  }
+  .throttle-knob::after{
+    content:""; position:absolute; left:8px; right:8px; top:50%; height:2px;
+    background:#333; transform:translateY(-50%);
+  }
+  .throttle-knob:active{ cursor:grabbing; }
+
+  /* generic drag target (switch) */
+  .switch-wrap{
+    position:relative; width:120px; height:56px; display:flex; align-items:center; justify-content:center;
+  }
+  .switch-track{
+    width:100px; height:30px; border-radius:16px; background:#111; border:1px solid #3a3a3a;
+    position:relative; box-shadow:inset 0 2px 6px rgba(0,0,0,0.8);
+  }
+  .switch-knob{
+    position:absolute; top:2px; left:2px; width:26px; height:26px; border-radius:50%;
+    background:linear-gradient(180deg,#d8cfc6,#9c9488); border:1px solid #555;
+    transition:left .2s ease-out; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,0.6);
+  }
+  .switch-knob.on{ left:72px; }
+
+  /* dial */
+  .dial-wrap{ width:110px; height:110px; position:relative; }
+  .dial-face{
+    width:100%; height:100%; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #2a2a2a, #121212 70%);
+    border:1px solid #3a3a3a; position:relative; cursor:pointer;
+    box-shadow:inset 0 0 18px rgba(0,0,0,0.8);
+  }
+  .dial-needle{
+    position:absolute; left:50%; top:50%; width:3px; height:44px;
+    background:var(--accent); transform-origin:bottom center; border-radius:2px;
+    transform:translate(-50%,-100%) rotate(-60deg);
+  }
+  .dial-wrap .dial-cap{
+    position:absolute; left:50%; top:50%; width:10px;height:10px;border-radius:50%;
+    background:#555; transform:translate(-50%,-50%);
+  }
+
+  /* hold button */
+  .hold-btn{
+    width:140px; height:48px; border-radius:6px; background:var(--surface);
+    border:1px solid #3a3a3a; color:var(--accent2); font-family:var(--mono); font-size:12px;
+    letter-spacing:0.08em; position:relative; overflow:hidden; cursor:pointer;
+  }
+  .hold-fill{
+    position:absolute; left:0; top:0; bottom:0; width:0%; background:rgba(254,24,2,0.3);
+  }
+  .hold-btn span{ position:relative; z-index:1; }
+
+  /* wipe reveal */
+  .wipe-wrap{
+    width:160px; height:70px; position:relative; border-radius:6px; overflow:hidden;
+    border:1px solid #3a3a3a; background:#050505;
+  }
+  .wipe-text{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:16px; color:var(--accent); letter-spacing:0.12em;
+  }
+  .wipe-cover{
+    position:absolute; inset:0; background:repeating-linear-gradient(45deg,#1a1a1a,#1a1a1a 6px,#222 6px,#222 12px);
+  }
+
+  /* tap target */
+  .tap-btn{
+    width:130px; height:60px; border-radius:6px; background:var(--surface); border:1px solid #3a3a3a;
+    color:var(--ink); font-family:var(--mono); font-size:12px; letter-spacing:0.08em; cursor:pointer;
+  }
+  .tap-btn.lit{ background:rgba(254,24,2,0.25); border-color:var(--accent); color:var(--ink); }
+
+  /* ending */
+  #ending{
+    display:none; z-index:2; position:relative; padding:14px 18px 20px; text-align:center;
+  }
+  #ending.show{ display:block; }
+  #ending h2{
+    font-family:var(--display); font-size:30px; letter-spacing:0.03em; color:var(--ink); margin-bottom:6px;
+  }
+  #ending p{ font-family:var(--mono); font-size:11px; color:var(--muted); margin-bottom:14px; }
+  .btnrow{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .pill{
+    font-family:var(--mono); font-size:12px; letter-spacing:0.06em; color:var(--bg);
+    background:var(--accent2); border:none; padding:12px 18px; border-radius:22px; cursor:pointer;
+  }
+  .pill.alt{ background:transparent; color:var(--accent2); border:1px solid var(--accent2); }
+
+  #toast{
+    position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px);
+    background:var(--surface); color:var(--ink); font-family:var(--mono); font-size:12px;
+    padding:10px 16px; border-radius:6px; border:1px solid #3a3a3a; opacity:0; pointer-events:none;
+    transition:opacity .25s, transform .25s; z-index:10;
+  }
+  #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce){
+    #portraitFrame img{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bgwrap"><img src="assets/bg.jpg" alt=""></div>
+
+  <header>
+    <div class="title">DESCENT LOG 11</div>
+    <button id="mute" aria-pressed="false" title="toggle voice">🔊</button>
+  </header>
+
+  <div id="thread"></div>
+
+  <div id="stage">
+    <div id="portraitFrame">
+      <img src="assets/narrator.jpg" alt="Arthur Vance, flight controller">
+      <div class="scan"></div>
+    </div>
+  </div>
+
+  <div id="bubbleWrap">
+    <div id="bubble">
+      <div id="date"><span id="dateText"></span><a id="srcLink" href="#" target="_blank" rel="noopener" style="display:none;">source</a></div>
+      <div id="line"></div>
+    </div>
+  </div>
+
+  <div id="interact">
+    <div id="prompt"></div>
+    <div id="gesture"></div>
+  </div>
+
+  <div id="ending">
+    <h2>EAGLE LANDED</h2>
+    <p>A thread, held, from launch to landing.</p>
+    <div class="btnrow">
+      <button class="pill" id="shareBtn">SHARE THE LOG</button>
+      <button class="pill alt" id="againBtn">HEAR IT AGAIN</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var moments = [
+    {
+      id:"launch",
+      date:"JULY 16, 1969 · 9:32 AM ET",
+      text:"The Saturn V left Cape Kennedy under us. I had my hand near the console before I even sat down. Pull the throttle to bring us up to speed.",
+      source:"https://airandspace.si.edu/explore/stories/apollo-missions/apollo-11-moon-landing/apollo-11-timeline",
+      gesture:"throttle",
+      prompt:"PULL THE LEVER TO ADVANCE"
+    },
+    {
+      id:"undock",
+      date:"JULY 20, 1969 · 1:44 PM ET",
+      text:"Eagle separated from Columbia. Two men, one small cabin, falling toward the Sea of Tranquility. Flip the switch — that's the moment they went on their own.",
+      source:"https://airandspace.si.edu/explore/stories/apollo-missions/apollo-11-moon-landing/apollo-11-timeline",
+      gesture:"switch",
+      prompt:"FLIP THE SEPARATION SWITCH"
+    },
+    {
+      id:"alarm1202",
+      date:"JULY 20, 1969",
+      text:"A 1202 alarm lit the panel. Radar switches were in the wrong position, flooding the computer with data it didn't need. Turn the dial — that's what I did, hunting the fault.",
+      source:"https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.1201-pa.html",
+      gesture:"dial",
+      prompt:"TURN THE DIAL TO TRACE THE FAULT"
+    },
+    {
+      id:"alarm1201",
+      date:"JULY 20, 1969",
+      text:"Then a 1201. Same family of trouble — the computer's memory overflowing, begging for room. Hold here. Steady. That's how we read a fault without panic.",
+      source:"https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11.1201-pa.html",
+      gesture:"hold",
+      prompt:"HOLD TO STEADY THE READING"
+    },
+    {
+      id:"touchdown",
+      date:"JULY 20, 1969 · 4:17 PM ET",
+      text:"The Eagle touched down on the surface. I remember the room went quiet enough to hear the fans in the consoles. Wipe the dust from the glass — that's the view we waited for.",
+      source:"https://airandspace.si.edu/explore/stories/apollo-missions/apollo-11-moon-landing/apollo-11-timeline",
+      gesture:"wipe",
+      prompt:"WIPE THE SCREEN CLEAR"
+    },
+    {
+      id:"tranquility",
+      date:"JULY 20, 1969",
+      text:"Armstrong's voice came through: 'Houston. Tranquility Base here. The Eagle has landed.' Tap the receiver — that's the call that ran through the whole building.",
+      source:"https://www.archives.gov/files/social-media/transcripts/transcript-eagle-has-landed-1969-45017.pdf",
+      gesture:"tap",
+      prompt:"TAP TO TAKE THE CALL"
+    },
+    {
+      id:"descent-steps",
+      date:"JULY 20, 1969 · 10:51 PM ET",
+      text:"Armstrong began his climb down the ladder. Slow, deliberate, every rung checked. Pull the lever down, slow — that's how careful he was.",
+      source:"https://airandspace.si.edu/explore/stories/apollo-missions/apollo-11-moon-landing/apollo-11-timeline",
+      gesture:"throttle",
+      prompt:"EASE THE LEVER DOWN"
+    },
+    {
+      id:"onesmallstep",
+      date:"JULY 20, 1969 · 10:56 PM ET",
+      text:"'That's one small step for man, one giant leap for mankind.' I wrote the time on my pad and my hand wasn't quite steady. Flip the switch — mark it logged.",
+      source:"https://airandspace.si.edu/explore/stories/apollo-missions/apollo-11-moon-landing/apollo-11-timeline",
+      gesture:"switch",
+      prompt:"FLIP TO LOG THE WORDS"
+    }
+  ];
+
+  var closingLine = "That's the whole of it — a crew of two, two computer alarms, and a man counting rungs on a ladder a quarter million miles from home. Every bit of it, flown by hand.";
+
+  var idx = 0;
+  var done = new Array(moments.length).fill(false);
+  var started = false;
+  var voiceOn = true;
+  var synth = ('speechSynthesis' in window) ? window.speechSynthesis : null;
+
+  var threadEl = document.getElementById('thread');
+  var dateText = document.getElementById('dateText');
+  var srcLink = document.getElementById('srcLink');
+  var lineEl = document.getElementById('line');
+  var promptEl = document.getElementById('prompt');
+  var gestureEl = document.getElementById('gesture');
+  var portraitFrame = document.getElementById('portraitFrame');
+  var endingEl = document.getElementById('ending');
+  var interactEl = document.getElementById('interact');
+  var bubbleWrap = document.getElementById('bubbleWrap');
+  var muteBtn = document.getElementById('mute');
+  var toastEl = document.getElementById('toast');
+
+  function buildThread(){
+    threadEl.innerHTML = '';
+    moments.forEach(function(m, i){
+      var n = document.createElement('div');
+      n.className = 'node';
+      n.dataset.i = i;
+      var dot = document.createElement('div');
+      dot.className = 'dot';
+      var lbl = document.createElement('div');
+      lbl.className = 'lbl';
+      lbl.textContent = m.date.split('·')[0].split(',')[0].trim();
+      n.appendChild(dot);
+      n.appendChild(lbl);
+      n.addEventListener('click', function(){
+        if (i <= maxReached()) {
+          goTo(i, true);
+        }
+      });
+      threadEl.appendChild(n);
+    });
+    refreshThread();
+  }
+
+  function maxReached(){
+    var m = 0;
+    for (var i=0;i<done.length;i++){ if (done[i]) m = i+1; }
+    return Math.min(m, moments.length-1);
+  }
+
+  function refreshThread(){
+    var nodes = threadEl.querySelectorAll('.node');
+    nodes.forEach(function(n, i){
+      n.classList.toggle('done', !!done[i]);
+      n.classList.toggle('current', i === idx);
+    });
+  }
+
+  function reactPortrait(){
+    portraitFrame.classList.add('react');
+    setTimeout(function(){ portraitFrame.classList.remove('react'); }, 260);
+  }
+
+  function speak(text){
+    if (!synth || !voiceOn) return;
+    try {
+      synth.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.95; u.pitch = 0.85; u.volume = 0.9;
+      var voices = synth.getVoices();
+      var pick = voices.find(function(v){ return /en-US|en_GB|English/i.test(v.lang||'') && /Male|David|Daniel|Fred|Alex/i.test(v.name||''); });
+      if (pick) u.voice = pick;
+      synth.speak(u);
+    } catch(e){}
+  }
+
+  function stopSpeech(){
+    if (synth) { try { synth.cancel(); } catch(e){} }
+  }
+
+  function render(){
+    var m = moments[idx];
+    dateText.textContent = m.date;
+    if (m.source){
+      srcLink.href = m.source;
+      srcLink.style.display = 'inline';
+    } else {
+      srcLink.style.display = 'none';
+    }
+    lineEl.textContent = m.text;
+    promptEl.textContent = m.prompt;
+    gestureEl.innerHTML = '';
+    buildGesture(m.gesture);
+    refreshThread();
+    stopSpeech();
+    if (started) speak(m.text);
+  }
+
+  function buildGesture(type){
+    if (type === 'throttle') buildThrottle();
+    else if (type === 'switch') buildSwitch();
+    else if (type === 'dial') buildDial();
+    else if (type === 'hold') buildHold();
+    else if (type === 'wipe') buildWipe();
+    else if (type === 'tap') buildTap();
+  }
+
+  function advance(){
+    if (done[idx]) return;
+    done[idx] = true;
+    reactPortrait();
+    if (idx < moments.length - 1){
+      setTimeout(function(){
+        idx = idx + 1;
+        render();
+      }, 420);
+    } else {
+      setTimeout(showEnding, 420);
+    }
+  }
+
+  function goTo(i, replay){
+    idx = i;
+    render();
+    refreshThread();
+  }
+
+  // ---- gestures ----
+
+  function buildThrottle(){
+    var rail = document.createElement('div');
+    rail.className = 'throttle-rail';
+    var track = document.createElement('div');
+    track.className = 'throttle-track';
+    var knob = document.createElement('div');
+    knob.className = 'throttle-knob';
+    rail.appendChild(track);
+    rail.appendChild(knob);
+    gestureEl.appendChild(rail);
+
+    var railH = 150, knobH = 26, pad = 10;
+    var minY = pad, maxY = railH - knobH - pad;
+    var y = maxY; // starts low (idle)
+    knob.style.top = y + 'px';
+
+    var dragging = false, startY = 0, startTop = 0, fired = false;
+
+    function clamp(v){ return Math.max(minY, Math.min(maxY, v)); }
+
+    function onDown(e){
+      dragging = true; fired = false;
+      startY = (e.touches ? e.touches[0].clientY : e.clientY);
+      startTop = y;
+      e.preventDefault();
+    }
+    function onMove(e){
+      if (!dragging) return;
+      var cy = (e.touches ? e.touches[0].clientY : e.clientY);
+      var dy = cy - startY;
+      y = clamp(startTop + dy);
+      knob.style.top = y + 'px';
+      if (!fired && (y - minY) < (maxY - minY) * 0.22){
+        fired = true;
+        advance();
+      }
+    }
+    function onUp(){ dragging = false; }
+
+    knob.addEventListener('pointerdown', function(e){ knob.setPointerCapture(e.pointerId); onDown(e); });
+    knob.addEventListener('pointermove', onMove);
+    knob.addEventListener('pointerup', onUp);
+    knob.addEventListener('pointercancel', onUp);
+  }
+
+  function buildSwitch(){
+    var wrap = document.createElement('div');
+    wrap.className = 'switch-wrap';
+    var track = document.createElement('div');
+    track.className = 'switch-track';
+    var knob = document.createElement('div');
+    knob.className = 'switch-knob';
+    track.appendChild(knob);
+    wrap.appendChild(track);
+    gestureEl.appendChild(wrap);
+
+    knob.addEventListener('click', function(){
+      if (knob.classList.contains('on')) return;
+      knob.classList.add('on');
+      advance();
+    });
+  }
+
+  function buildDial(){
+    var wrap = document.createElement('div');
+    wrap.className = 'dial-wrap';
+    var face = document.createElement('div');
+    face.className = 'dial-face';
+    var needle = document.createElement('div');
+    needle.className = 'dial-needle';
+    var cap = document.createElement('div');
+    cap.className = 'dial-cap';
+    face.appendChild(needle);
+    face.appendChild(cap);
+    wrap.appendChild(face);
+    gestureEl.appendChild(wrap);
+
+    var angle = -60;
+    var dragging = false;
+    var fired = false;
+    var center = null;
+
+    function angleFromEvent(e){
+      var rect = face.getBoundingClientRect();
+      var cx = rect.left + rect.width/2;
+      var cy = rect.top + rect.height/2;
+      var px = (e.touches ? e.touches[0].clientX : e.clientX);
+      var py = (e.touches ? e.touches[0].clientY : e.clientY);
+      var rad = Math.atan2(px - cx, -(py - cy));
+      return rad * 180 / Math.PI;
+    }
+
+    face.addEventListener('pointerdown', function(e){
+      dragging = true; fired = false;
+      face.setPointerCapture(e.pointerId);
+    });
+    face.addEventListener('pointermove', function(e){
+      if (!dragging) return;
+      angle = Math.max(-110, Math.min(110, angleFromEvent(e)));
+      needle.style.transform = 'translate(-50%,-100%) rotate(' + angle + 'deg)';
+      if (!fired && Math.abs(angle) < 12){
+        fired = true;
+        advance();
+      }
+    });
+    face.addEventListener('pointerup', function(){ dragging = false; });
+    face.addEventListener('pointercancel', function(){ dragging = false; });
+  }
+
+  function buildHold(){
+    var btn = document.createElement('div');
+    btn.className = 'hold-btn';
+    var fill = document.createElement('div');
+    fill.className = 'hold-fill';
+    var span = document.createElement('span');
+    span.textContent = 'HOLD TO STEADY';
+    btn.appendChild(fill);
+    btn.appendChild(span);
+    gestureEl.appendChild(btn);
+
+    var raf = null, start = null, holding = false;
+    var DURATION = 1100;
+
+    function step(ts){
+      if (!holding) return;
+      if (!start) start = ts;
+      var pct = Math.min(1, (ts - start) / DURATION);
+      fill.style.width = (pct*100) + '%';
+      if (pct >= 1){
+        holding = false;
+        advance();
+        return;
+      }
+      raf = requestAnimationFrame(step);
+    }
+
+    function begin(e){
+      e.preventDefault();
+      holding = true; start = null;
+      raf = requestAnimationFrame(step);
+    }
+    function end(){
+      holding = false;
+      start = null;
+      fill.style.width = '0%';
+      if (raf) cancelAnimationFrame(raf);
+    }
+
+    btn.addEventListener('pointerdown', begin);
+    btn.addEventListener('pointerup', end);
+    btn.addEventListener('pointerleave', end);
+    btn.addEventListener('pointercancel', end);
+  }
+
+  function buildWipe(){
+    var wrap = document.createElement('div');
+    wrap.className = 'wipe-wrap';
+    var text = document.createElement('div');
+    text.className = 'wipe-text';
+    text.textContent = 'TRANQUILITY';
+    var cover = document.createElement('div');
+    cover.className = 'wipe-cover';
+    wrap.appendChild(text);
+    wrap.appendChild(cover);
+    gestureEl.appendChild(wrap);
+
+    var wiped = 0;
+    var threshold = 0.6;
+    var fired = false;
+    var rect = null;
+    var dragging = false;
+
+    function clearAt(x, y){
+      rect = rect || wrap.getBoundingClientRect();
+      var relX = (x - rect.left) / rect.width;
+      wiped = Math.max(wiped, Math.min(1, relX + 0.18));
+      cover.style.clipPath = 'inset(0 0 0 ' + (wiped*100) + '%)';
+      if (!fired && wiped >= threshold){
+        fired = true;
+        advance();
+      }
+    }
+
+    function onMove(e){
+      if (!dragging) return;
+      var x = (e.touches ? e.touches[0].clientX : e.clientX);
+      var y = (e.touches ? e.touches[0].clientY : e.clientY);
+      clearAt(x, y);
+    }
+
+    wrap.addEventListener('pointerdown', function(e){
+      dragging = true; rect = wrap.getBoundingClientRect();
+      wrap.setPointerCapture(e.pointerId);
+      clearAt(e.clientX, e.clientY);
+    });
+    wrap.addEventListener('pointermove', onMove);
+    wrap.addEventListener('pointerup', function(){ dragging = false; });
+    wrap.addEventListener('pointercancel', function(){ dragging = false; });
+  }
+
+  function buildTap(){
+    var btn = document.createElement('div');
+    btn.className = 'tap-btn';
+    btn.textContent = 'RECEIVE';
+    gestureEl.appendChild(btn);
+    btn.addEventListener('click', function(){
+      if (btn.classList.contains('lit')) return;
+      btn.classList.add('lit');
+      advance();
+    });
+  }
+
+  // ---- ending ----
+  function showEnding(){
+    stopSpeech();
+    bubbleWrap.style.display = 'none';
+    interactEl.style.display = 'none';
+    document.getElementById('stage').style.display = 'none';
+    endingEl.classList.add('show');
+    var closeBubble = document.createElement('div');
+    // Show closing line in a bubble above ending
+    var cb = document.createElement('div');
+    cb.id = 'closingBubble';
+    cb.style.cssText = 'position:relative;z-index:2;margin:0 18px 10px;background:rgba(26,26,26,0.92);border:1px solid #3a3a3a;border-radius:4px;padding:12px 14px;font-family:var(--body);font-size:15px;line-height:1.4;box-shadow:0 8px 20px rgba(0,0,0,0.5);';
+    cb.textContent = closingLine;
+    endingEl.parentNode.insertBefore(cb, endingEl);
+    document.getElementById('stage').style.display = 'flex';
+    reactPortrait();
+    if (voiceOn) speak(closingLine);
+  }
+
+  // ---- controls ----
+  muteBtn.addEventListener('click', function(){
+    voiceOn = !voiceOn;
+    muteBtn.setAttribute('aria-pressed', voiceOn ? 'false' : 'true');
+    muteBtn.textContent = voiceOn ? '🔊' : '🔇';
+    if (!voiceOn) stopSpeech();
+  });
+
+  document.getElementById('shareBtn').addEventListener('click', function(){
+    var shareText = "DESCENT LOG 11 — I rode the throttle through Apollo 11's final seconds: the 1202 alarm, the touchdown, 'the Eagle has landed.' " + location.href.split('#')[0];
+    var data = { title: 'DESCENT LOG 11', text: shareText, url: location.href.split('#')[0] };
+    if (navigator.share){
+      navigator.share(data).catch(function(){});
+    } else if (navigator.clipboard){
+      navigator.clipboard.writeText(shareText).then(function(){
+        showToast('Copied to clipboard');
+      }).catch(function(){
+        showToast('Could not copy');
+      });
+    } else {
+      showToast('Share not supported here');
+    }
+  });
+
+  document.getElementById('againBtn').addEventListener('click', function(){
+    done = new Array(moments.length).fill(false);
+    idx = 0;
+    var cb = document.getElementById('closingBubble');
+    if (cb) cb.remove();
+    endingEl.classList.remove('show');
+    bubbleWrap.style.display = '';
+    interactEl.style.display = '';
+    render();
+  });
+
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(function(){ toastEl.classList.remove('show'); }, 2200);
+  }
+
+  // first interaction flag -> enables voice
+  function markStarted(){
+    if (!started){
+      started = true;
+    }
+  }
+  document.addEventListener('pointerdown', markStarted, { once:true });
+
+  // wrap advance to mark started + speak next
+  var _advance = advance;
+  advance = function(){
+    markStarted();
+    _advance();
+  };
+
+  // differ integration
+  if (window.differ && typeof window.differ.on === 'function'){
+    window.differ.on('hide', function(){ stopSpeech(); });
+    window.differ.on('show', function(){ /* no autoplay resume of speech */ });
+  }
+  window.addEventListener('pagehide', stopSpeech);
+  window.addEventListener('beforeunload', stopSpeech);
+
+  buildThread();
+  render();
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<title>ABYSSAL LEDGER</title>
+<link rel="stylesheet" href="game.css">
+<style>
+  html, body { width: 390px; height: 520px; overflow: hidden; touch-action: pan-y; }
+  .scene { background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--bg) 30%, transparent) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 45%, var(--bg) 96%),
+    url("assets/poster.jpg") center top / cover no-repeat, var(--bg); }
+  .card { position: absolute; inset: 0; width: 390px; height: 520px; padding: 18px 16px 16px; display: flex; flex-direction: column; }
+  .card .kicker { padding-right: 52px; line-height: 1.5; }
+  .card .question { font-size: calc(40px * var(--ds)); margin: 10px 0 12px; padding-right: 40px; }
+  .card .plot { flex: 1; max-height: none; min-height: 0; }
+  .card .stone { min-height: 0; animation: none; }
+  .card .mode-duel .stone .name { font-size: calc(30px * var(--ds)); }
+  .card .mode-duel .stone .epitaph { display: block; }
+  .card .opt { min-height: 46px; display: grid; place-items: center; }
+  .card .tap { margin-top: 12px; font: 11px/1 var(--mono); letter-spacing: .26em; text-transform: uppercase; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"></div>
+<div class="card" id="card">
+  <p class="kicker" id="kicker"></p>
+  <h1 class="question" id="question"></h1>
+  <div class="plot" id="plot"></div>
+  <p class="tap" id="tap"></p>
+</div>
+<script src="spec.js"></script>
+<script>
+(() => {
+  const SPEC = window.VYBE_SPEC, L = SPEC.labels, mode = SPEC.format_key;
+  const root = document.documentElement.style;
+  for (const [k, v] of Object.entries(SPEC.palette)) root.setProperty('--' + k, v);
+  if (SPEC.display && SPEC.display.family) {
+    root.setProperty('--serif', `"${SPEC.display.family}", Georgia, serif`);
+    root.setProperty('--ital', `"${SPEC.display.italic}", Georgia, serif`);
+    root.setProperty('--ds', SPEC.display.scale);
+    root.setProperty('--dw', SPEC.display.weight);
+  }
+  document.title = SPEC.title;
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const open = (state) => {
+    if (window.differ && window.differ.inFeed) window.differ.open(state);
+    else location.href = 'index.html#' + encodeURIComponent(JSON.stringify(state));
+  };
+  document.getElementById('kicker').textContent = SPEC.title;
+  document.getElementById('question').textContent = L.question;
+  document.getElementById('tap').textContent = L.tap;
+  const plot = document.getElementById('plot');
+  plot.className = 'plot mode-' + mode;
+  SPEC.preview_ids.map((id) => SPEC.items.find((i) => i.id === id)).forEach((item) => {
+    const node = el(mode === 'duel' ? 'button' : 'div', 'stone');
+    node.append(el('span', 'lies', L.lies), el('span', 'name', item.name), el('span', 'years', item.years), el('span', 'epitaph', item.epitaph));
+    const sum = el('span', 'sum');
+    sum.append(el('small', '', L.sum), el('span', '', '?'));
+    node.append(sum);
+    if (mode === 'duel') {
+      node.type = 'button';
+      node.setAttribute('aria-label', item.name);
+      node.addEventListener('pointerup', (e) => { e.stopPropagation(); node.classList.add('picked'); open({ pair: SPEC.preview_ids, pick: item.id }); });
+    }
+    plot.append(node);
+  });
+  if (mode === 'pricetag') {
+    const options = el('div', 'options');
+    SPEC.preview_options.forEach((text) => options.append(el('div', 'opt', text)));
+    plot.append(options);
+  }
+  if (mode !== 'duel') document.getElementById('card').addEventListener('pointerup', () => open({ start: true }));
+})();
+</script>
+</body>
+</html>
